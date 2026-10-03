@@ -23,9 +23,8 @@ def get_int_input(prompt):
 
 def add_quest(quests_list):
     print("\n--- Додавання нового квесту ---")
-    title = input("Введіть назву квесту: ").strip()
+    title = input("Введіть назву квесту: ").strip().lower() 
     reward = get_int_input("Введіть кількість монет (нагорода): ")
-
     new_quest = {"title": title, "reward": reward, "status": "в процесі"}
     quests_list.append(new_quest)
     print(f"Квест '{title}' успішно додано!")
