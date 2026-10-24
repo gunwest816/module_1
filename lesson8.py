@@ -1,0 +1,24 @@
+import random
+
+characters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%"
+password = ""
+
+for i in range(10):
+    password += random.choice(characters)
+
+print("Згенерований пароль:", password)
+
+def check_password_strength(password):
+    has_digit = False
+    has_upper = False
+    for char in password:
+        if char.isdigit():
+            has_digit = True
+        if char.isupper():
+            has_upper = True
+    if len(password) >= 8 and has_digit and has_upper:
+        return "надійний"
+    elif len(password) >= 6:
+        return "середній"
+    else:
+        return "слабкий"
