@@ -62,3 +62,13 @@ def view_tasks():
             status = "✓" if task["completed"] else "✗"
             print(f"{i}. {task['text']} [{status}]")
 
+def delete_task():
+    if not tasks:
+        print("Немає завдань.")
+    else:
+        view_tasks()
+        try:
+            index = int(input("Введіть номер завдання для видалення: ")) - 1
+            if 0 <= index < len(tasks):
+                removed = tasks.pop(index)
+                print(f"Завдання '{removed['text']}' видалено.")
