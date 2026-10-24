@@ -53,3 +53,12 @@ def add_task():
     tasks.append({"text": text, "completed": False})
     print(f"Завдання '{text}' додано.")
 
+def view_tasks():
+    if not tasks:
+        print("Немає завдань.")
+    else:
+        print("\nСписок завдань:")
+        for i, task in enumerate(tasks,start=1):
+            status = "✓" if task["completed"] else "✗"
+            print(f"{i}. {task['text']} [{status}]")
+
