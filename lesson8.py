@@ -23,10 +23,20 @@ def check_password_strength(password):
     else:
         return "слабкий"
 
- # функція для встановлення мастер-пароля:
+
 def set_master_password():
     master_password = input("Введіть мастер-пароль: ")
     if len(master_password) < 8:
         print("Мастер-пароль должен быть не менее 8 символов")
         return None
     return master_password
+
+def login_gate(master_password):
+    print("\nВхід до Менеджера задач.")
+    while True:
+        entered = input("Введи пароль: ")
+        if entered == master_password:
+            print("Пароль правильний. Ласкаво просимо!")
+            break
+        else:
+            print("Невірний пароль, спробуй ще раз.")
