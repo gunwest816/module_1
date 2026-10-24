@@ -22,3 +22,11 @@ def check_password_strength(password):
         return "середній"
     else:
         return "слабкий"
+
+ # функція для встановлення мастер-пароля:
+def set_master_password():
+    master_password = input("Введіть мастер-пароль: ")
+    if len(master_password) < 8:
+        print("Мастер-пароль должен быть не менее 8 символов")
+        return None
+    return master_password
