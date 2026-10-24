@@ -70,5 +70,23 @@ def delete_task():
         try:
             index = int(input("Введіть номер завдання для видалення: ")) - 1
             if 0 <= index < len(tasks):
-                removed = tasks.pop(index)
-                print(f"Завдання '{removed['text']}' видалено.")
+                tasks.pop(index)
+        except ValueError:
+            print("Введіть числове значення.")
+            
+def main():
+    master_password = set_master_password()
+    login_gate(master_password)
+    while True:
+        choice = show_menu()
+        if choice == "1":
+            add_task()
+        elif choice == "2":
+            view_tasks()
+        elif choice == "3":
+            delete_task(tasks)
+        elif choice == "4":
+            print("Ви вийшли з програми.")
+            break
+        else:
+            print("Невірний вибір. Спробуйте ще раз.")
