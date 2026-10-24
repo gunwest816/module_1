@@ -1,5 +1,5 @@
 import random
-
+tasks = []
 characters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%"
 password = ""
 
@@ -40,3 +40,16 @@ def login_gate(master_password):
             break
         else:
             print("Невірний пароль, спробуй ще раз.")
+def show_menu():
+    print("\nМеню:")
+    print("1. Додати нове завдання")
+    print("2. Переглянути список завдань")
+    print("3. Видалити завдання")
+    print("4. Вийти")
+    return input("Виберіть опцію: ")
+
+def add_task():
+    text = input("Введіть текст завдання: ")
+    tasks.append({"text": text, "completed": False})
+    print(f"Завдання '{text}' додано.")
+
