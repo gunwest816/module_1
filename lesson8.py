@@ -50,7 +50,6 @@ def login_gate(master_password):
 
 def change_master_password(master_password):
     """Повертає новий пароль, а якщо зміна не вдалася - старий."""
-    # підтвердження поточного пароля, не більше 2 спроб
     for attempt in range(1, 3):
         entered = input("Введіть поточний пароль: ")
         if entered == master_password:
@@ -60,7 +59,6 @@ def change_master_password(master_password):
         print("Зміну пароля скасовано. Старий пароль збережено.")
         return master_password
 
-    # перевірка надійності нового пароля
     new_password = input("Введіть новий пароль: ")
     if check_password_strength(new_password) == "слабкий":
         print("Помилка: новий пароль занадто слабкий. Старий пароль збережено.")
@@ -95,14 +93,24 @@ def view_tasks():
 def delete_task():
     if not tasks:
         print("Немає завдань.")
+        return
+    view_tasks()
+    answer = input("Введіть номер завдання для видалення: ")
+
+    if not answer.isdigit():
+        print("Помилка: потрібно ввести число, без літер і спецсимволів.")
+        return
+
+    index = int(answer) - 1
+    if not 0 <= index < len(tasks):
+        print("Завдання з таким номером немає.")
+        return
+    confirm = input(f"Ви дійсно бажаєте видалити завдання \"{tasks[index]['text']}\"? (так/ні): ")
+    if confirm.strip().lower() == "так":
+        tasks.pop(index)
+        print("Завдання видалено.")
     else:
-        view_tasks()
-        try:
-            index = int(input("Введіть номер завдання для видалення: ")) - 1
-            if 0 <= index < len(tasks):
-                tasks.pop(index)
-        except ValueError:
-            print("Введіть числове значення.")
+        print("Видалення скасовано.")
             
 def main():
     master_password = set_master_password()
