@@ -33,13 +33,20 @@ def set_master_password():
 
 def login_gate(master_password):
     print("\nВхід до Менеджера задач.")
-    while True:
+    for i in range(3):
+        if i > 0:
+            print(f"Невірний пароль! Залишилося спроб: {3 - i}")
         entered = input("Введи пароль: ")
         if entered == master_password:
             print("Пароль правильний. Ласкаво просимо!")
             break
         else:
             print("Невірний пароль, спробуй ще раз.")
+    if i == 2:
+        print("Доступ заблоковано через підозрілу активність!")
+        return False
+    return True
+    
 def show_menu():
     print("\nМеню:")
     print("1. Додати нове завдання")
