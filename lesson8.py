@@ -1,3 +1,4 @@
+
 import random
 tasks = []
 characters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%"
@@ -46,13 +47,35 @@ def login_gate(master_password):
         print("Доступ заблоковано через підозрілу активність!")
         return False
     return True
-    
+
+def change_master_password(master_password):
+    """Повертає новий пароль, а якщо зміна не вдалася - старий."""
+    # підтвердження поточного пароля, не більше 2 спроб
+    for attempt in range(1, 3):
+        entered = input("Введіть поточний пароль: ")
+        if entered == master_password:
+            break
+        print(f"Невірний пароль! Залишилося спроб: {2 - attempt}")
+    else:
+        print("Зміну пароля скасовано. Старий пароль збережено.")
+        return master_password
+
+    # перевірка надійності нового пароля
+    new_password = input("Введіть новий пароль: ")
+    if check_password_strength(new_password) == "слабкий":
+        print("Помилка: новий пароль занадто слабкий. Старий пароль збережено.")
+        return master_password
+
+    print("Пароль успішно змінено.")
+    return new_password
+
 def show_menu():
     print("\nМеню:")
     print("1. Додати нове завдання")
     print("2. Переглянути список завдань")
     print("3. Видалити завдання")
     print("4. Вийти")
+    print("5. Змінити мастер-пароль")
     return input("Виберіть опцію: ")
 
 def add_task():
@@ -65,7 +88,7 @@ def view_tasks():
         print("Немає завдань.")
     else:
         print("\nСписок завдань:")
-        for i, task in enumerate(tasks,start=1):
+        for i, task in enumerate[Any](tasks,start=1):
             status = "✓" if task["completed"] else "✗"
             print(f"{i}. {task['text']} [{status}]")
 
