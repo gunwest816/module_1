@@ -3,7 +3,7 @@ import random
 import json
 
 TASKS_FILE = "tasks.json"
-tasks = []
+tasks = load_tasks()
 characters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%"
 password = ""
 
@@ -110,6 +110,14 @@ def view_tasks():
         for i, task in enumerate[Any](tasks,start=1):
             status = "✓" if task["completed"] else "✗"
             print(f"{i}. {task['text']} [{status}]")
+
+def load_tasks(filename=TASKS_FILE):
+    try:
+    with open(filename, "r", encoding="utf-8") as file:
+    return json.load(file)
+
+    except FileNotFoundError:
+    return []
 
 def save_tasks(tasks, filename=TASKS_FILE):
 with open(filename, "w", encoding="utf-8") as file:
