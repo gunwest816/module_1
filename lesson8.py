@@ -1,5 +1,8 @@
 
 import random
+import json
+
+TASKS_FILE = "tasks.json"
 tasks = []
 characters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%"
 password = ""
@@ -48,6 +51,22 @@ def login_gate(master_password):
         return False
     return True
 
+def mark_task_done(tasks):
+    if len(tasks) == 0:
+        print("Список завдань порожній.")
+        return
+    view_tasks(tasks)
+    number = input("Введи номер виконаного завдання: ")
+    if not number.isdigit():
+        print("Потрібно ввести число.")
+        return
+    number = int(number)
+    if number < 1 or number > len(tasks):
+        print("Немає завдання з таким номером.")
+        return
+    tasks[number - 1]["done"] = True
+         print("Завдання позначено виконаним:", tasks[number - 1]["text"])
+
 def change_master_password(master_password):
     """Повертає новий пароль, а якщо зміна не вдалася - старий."""
     for attempt in range(1, 3):
@@ -73,6 +92,7 @@ def show_menu():
     print("2. Переглянути список завдань")
     print("3. Видалити завдання")
     print("4. Вийти")
+    print("4. Позначити завдання виконаним")
     print("5. Змінити мастер-пароль")
     return input("Виберіть опцію: ")
 
@@ -80,6 +100,7 @@ def add_task():
     text = input("Введіть текст завдання: ")
     tasks.append({"text": text, "completed": False})
     print(f"Завдання '{text}' додано.")
+
 
 def view_tasks():
     if not tasks:
@@ -132,3 +153,4 @@ def main():
             master_password = change_master_password(master_password)
         else:
             print("Невірний вибір. Спробуйте ще раз.")
+if __name__ == "__main__": main()
