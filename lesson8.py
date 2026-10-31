@@ -111,6 +111,11 @@ def view_tasks():
             status = "✓" if task["completed"] else "✗"
             print(f"{i}. {task['text']} [{status}]")
 
+def save_tasks(tasks, filename=TASKS_FILE):
+with open(filename, "w", encoding="utf-8") as file:
+        json.dump(tasks, file, ensure_ascii=False, indent=2)
+
+
 def delete_task():
     if not tasks:
         print("Немає завдань.")
