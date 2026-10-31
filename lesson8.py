@@ -114,7 +114,9 @@ def delete_task():
             
 def main():
     master_password = set_master_password()
-    login_gate(master_password)
+    access_granted = login_gate(master_password)
+    if not access_granted:
+        return
     while True:
         choice = show_menu()
         if choice == "1":
@@ -122,9 +124,11 @@ def main():
         elif choice == "2":
             view_tasks()
         elif choice == "3":
-            delete_task(tasks)
+            delete_task()
         elif choice == "4":
             print("Ви вийшли з програми.")
             break
+        elif choice == "5":
+            master_password = change_master_password(master_password)
         else:
             print("Невірний вибір. Спробуйте ще раз.")
