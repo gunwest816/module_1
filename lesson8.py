@@ -3,7 +3,6 @@ import random
 import json
 
 TASKS_FILE = "tasks.json"
-tasks = load_tasks()
 characters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%"
 password = ""
 
@@ -29,11 +28,11 @@ def check_password_strength(password):
 
 
 def set_master_password():
-    master_password = input("Введіть мастер-пароль: ")
-    if len(master_password) < 8:
-        print("Мастер-пароль должен быть не менее 8 символов")
-        return None
-    return master_password
+    while True:
+        master_password = input("Введіть мастер-пароль: ")
+        if len(master_password) >= 8:
+            return master_password
+        print("Мастер-пароль має бути не менше 8 символів.")
 
 def login_gate(master_password):
     print("\nВхід до Менеджера задач.")
@@ -64,8 +63,9 @@ def mark_task_done(tasks):
     if number < 1 or number > len(tasks):
         print("Немає завдання з таким номером.")
         return
-    tasks[number - 1]["done"] = True
-         print("Завдання позначено виконаним:", tasks[number - 1]["text"])
+    tasks[number - 1]["completed"] = True
+    print("Завдання позначено виконаним:", tasks[number - 1]["text"])
+    save_tasks(tasks)
 
 def change_master_password(master_password):
     """Повертає новий пароль, а якщо зміна не вдалася - старий."""
@@ -92,43 +92,43 @@ def show_menu():
     print("2. Переглянути список завдань")
     print("3. Видалити завдання")
     print("4. Вийти")
-    print("4. Позначити завдання виконаним")
-    print("5. Змінити мастер-пароль")
+    print("5. Позначити завдання виконаним")
+    print("6. Змінити мастер-пароль")
     return input("Виберіть опцію: ")
 
-def add_task():
+def add_task(tasks):
     text = input("Введіть текст завдання: ")
     tasks.append({"text": text, "completed": False})
     print(f"Завдання '{text}' додано.")
+    save_tasks(tasks)
 
-
-def view_tasks():
+def view_tasks(tasks):
     if not tasks:
         print("Немає завдань.")
     else:
         print("\nСписок завдань:")
-        for i, task in enumerate[Any](tasks,start=1):
+        for i, task in enumerate(tasks,start=1):
             status = "✓" if task["completed"] else "✗"
             print(f"{i}. {task['text']} [{status}]")
 
 def load_tasks(filename=TASKS_FILE):
     try:
-    with open(filename, "r", encoding="utf-8") as file:
-    return json.load(file)
+        with open(filename, "r", encoding="utf-8") as file:
+            return json.load(file)
 
     except FileNotFoundError:
-    return []
+        return []
 
 def save_tasks(tasks, filename=TASKS_FILE):
-with open(filename, "w", encoding="utf-8") as file:
+    with open(filename, "w", encoding="utf-8") as file:
         json.dump(tasks, file, ensure_ascii=False, indent=2)
 
 
-def delete_task():
+def delete_task(tasks):
     if not tasks:
         print("Немає завдань.")
         return
-    view_tasks()
+    view_tasks(tasks)
     answer = input("Введіть номер завдання для видалення: ")
 
     if not answer.isdigit():
@@ -142,11 +142,14 @@ def delete_task():
     confirm = input(f"Ви дійсно бажаєте видалити завдання \"{tasks[index]['text']}\"? (так/ні): ")
     if confirm.strip().lower() == "так":
         tasks.pop(index)
+        save_tasks(tasks)
         print("Завдання видалено.")
     else:
         print("Видалення скасовано.")
+        save_tasks(tasks)
             
 def main():
+    tasks = load_tasks()
     master_password = set_master_password()
     access_granted = login_gate(master_password)
     if not access_granted:
@@ -154,16 +157,21 @@ def main():
     while True:
         choice = show_menu()
         if choice == "1":
-            add_task()
+            add_task(tasks)
         elif choice == "2":
-            view_tasks()
+            view_tasks(tasks)
         elif choice == "3":
-            delete_task()
+            delete_task(tasks)
         elif choice == "4":
-            print("Ви вийшли з програми.")
-            break
+           print("До побачення!")
+           return False
         elif choice == "5":
+            mark_task_done(tasks)
+        elif choice == "6":
             master_password = change_master_password(master_password)
         else:
             print("Невірний вибір. Спробуйте ще раз.")
-if __name__ == "__main__": main()
+
+if __name__ == "__main__" : 
+
+    main()
