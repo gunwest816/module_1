@@ -38,7 +38,8 @@ body {
 }
 
 #quest-button,
-#inventory-button {
+#inventory-button,
+#mood-button {
     background: #7c5cff;
     color: #ffffff;
     border: none;
@@ -50,7 +51,8 @@ body {
 }
 
 #quest-button:hover,
-#inventory-button:hover {
+#inventory-button:hover,
+#mood-button:hover {
     background: #6548e0;
 }
 

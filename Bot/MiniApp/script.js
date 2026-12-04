@@ -15,10 +15,19 @@ const INVENTORY_POOL = [
     "компас, що вказує на вогнище",
 ];
 
+const MOOD_PHRASES = [
+    "Сповнений енергії та готовий підкорювати гори!",
+    "Задумливо дивлюся на зоряне небо...",
+    "Трохи втомився біля багаття, але чекаю на похід.",
+    "Вітер шепоче про нові пригоди — час вирушати в дорогу!",
+];
+
 const questButton = document.getElementById("quest-button");
 const questText = document.getElementById("quest-text");
 const inventoryButton = document.getElementById("inventory-button");
 const inventoryList = document.getElementById("inventory-list");
+const moodButton = document.getElementById("mood-button");
+const moodText = document.getElementById("mood-text");
 
 questButton.addEventListener("click", () => {
     const index = Math.floor(Math.random() * QUEST_TASKS.length);
@@ -41,4 +50,9 @@ inventoryButton.addEventListener("click", () => {
         li.textContent = item;
         inventoryList.appendChild(li);
     });
+});
+
+moodButton.addEventListener("click", () => {
+    const index = Math.floor(Math.random() * MOOD_PHRASES.length);
+    moodText.textContent = MOOD_PHRASES[index];
 });
