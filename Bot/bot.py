@@ -1,65 +1,54 @@
 from email.mime import message
 import json
-
-import random   
+import os
+import random
 
 import telebot
+from telebot import types
 
 from config import BOT_TOKEN
-from telebot import types
+
+try:
+    from storage import load_users_data, save_users_data
+except ImportError:
+    USERS_DATA_FILE = "users_data.json"
+
+    def load_users_data():
+        if not os.path.exists(USERS_DATA_FILE):
+            return {}
+        with open(USERS_DATA_FILE, "r", encoding="utf-8") as file:
+            return json.load(file)
+
+    def save_users_data(data):
+        with open(USERS_DATA_FILE, "w", encoding="utf-8") as file:
+            json.dump(data, file, ensure_ascii=False, indent=2)
+
 
 MINIAPP_URL = "https://gunwest816.github.io/MiniApp/index.html"
 
 bot = telebot.TeleBot(BOT_TOKEN)
+users_data = load_users_data()
 
-@bot.message_handler(commands=["app"])
-def handle_app(message):
-    markup = types.ReplyKeyboardMarkup(resize_keyboard=True, one_time_keyboard=True)
-    web_app = types.WebAppInfo(url=MINIAPP_URL)
-    button = types.KeyboardButton(text="Відкрити екран асистента 🗺️", web_app=web_app)
-    markup.add(button)
-    bot.send_message(
-        message.chat.id,
-        "Тисни кнопку нижче, щоб відкрити свій персональний екран провідника:",
-        reply_markup=markup
-    )
-    
-@bot.message_handler(content_types=["web_app_data"])
-def handle_web_app_data(message):
-    raw_data = message.web_app_data.data
-    payload = json.loads(raw_data)
 
-    payload = json.loads(message.web_app_data.data)
+def get_or_create_user(users_data, message):
+    user_id = str(message.from_user.id)
+    if user_id not in users_data:
+        users_data[user_id] = {
+            "first_name": message.from_user.first_name or "",
+            "state": "idle",
+            "completed_quests": 0,
+            "current_quest": None,
+            "inventory": [],
+        }
+    return users_data[user_id]
 
-    if payload.get("type") == "quest":
-        ...
-    elif payload.get("type") == "inventory":
-        items = payload.get("items", [])
 
-        if items:
-            formatted_items = "\n• ".join(str(item) for item in items)
-            text = (
-                "🎒 *Твоє спорядження з наплічника:*\n"
-                f"• {formatted_items}"
-            )
-        else:
-            text = "🎒 Наплічник порожній — спорядження не знайдено."
-    if payload.get("type") == "quest":
-        task = payload.get("task", "")
-        reply = (
-            f"🧭 Провідник зафіксував твій вибір із застосунку!\n\n"
-            f"Активне завдання:\n«{task}»\n\n"
-            f"Вирушай у дорогу! Бажаю успіху."
-        )
-    else:
-        reply = "Отримано дані невідомого формату з застосунку."
-
-    bot.send_message(message.chat.id, reply)
 GUIDE_REPLIES = [
     "Привіт! Я тут, щоб допомогти тобі в подорожі. Якщо ти втратився, просто напиши 'покажи шлях' і я покажу тобі, куди йти.",
     "Якщо ти запізнюєшся, напиши 'я запізнююся' і я допоможу тобі встигнути на поїзд.",
     "Якщо ти зіпсував рюкзак, напиши 'я зіпсував рюкзак' і я допоможу тобі відкрити його.",
 ]
+
 HELP_TEXT = (
     "📜 Що вміє твій провідник:\n"
     "/start - познайомитися з провідником\n"
@@ -67,33 +56,11 @@ HELP_TEXT = (
     "/app - відкрити екран асистента 🗺️\n"
     "/quest - отримати завдання на подорож\n"
     "/inventory - переглянути наплічник\n"
+    "/progress - переглянути свій прогрес\n"
     "/riddle - розгадати загадку провідника\n"
     "/dice - кинути кубик долі\n\n"
     "Або просто напиши мені будь-яке повідомлення!"
 )
-
-    
-
-@bot.message_handler(commands=["help"])
-def handle_help(message):
-    bot.send_message(message.chat.id, HELP_TEXT)
-
-
-@bot.message_handler(commands=["app"])
-def handle_app(message):
-    keyboard = types.InlineKeyboardMarkup()
-    keyboard.add(
-        types.InlineKeyboardButton(
-            text="Відкрити екран асистента 🗺️",
-            web_app=types.WebAppInfo(url=MINIAPP_URL),
-        )
-    )
-    bot.send_message(
-        message.chat.id,
-        "Відкрий екран асистента:",
-        reply_markup=keyboard,
-    )
-
 
 DEFAULT_REPLIES = [
     "Привіт!",
@@ -132,15 +99,124 @@ RIDDLES = [
 ]
 
 
+@bot.message_handler(commands=["start"])
+def handle_start(message):
+    record = get_or_create_user(users_data, message)
+    record["first_name"] = message.from_user.first_name or record.get("first_name", "")
+
+    completed = record.get("completed_quests", 0)
+    inventory = record.get("inventory", [])
+
+    if completed > 0 or len(inventory) > 0:
+        reply = (
+            f"З поверненням, {record['first_name'] or 'мандрівнику'}!\n"
+            f"Виконано квестів: {completed}\n"
+            f"Предметів у наплічнику: {len(inventory)}"
+        )
+    else:
+        reply = (
+            f"Привіт, {record['first_name'] or 'мандрівнику'}! Я — твій провідник у пригоді.\n"
+            "Напиши /help, щоб побачити доступні команди."
+        )
+
+    save_users_data(users_data)
+    bot.send_message(message.chat.id, reply)
+
+
+@bot.message_handler(commands=["help"])
+def handle_help(message):
+    bot.send_message(message.chat.id, HELP_TEXT)
+
+
+@bot.message_handler(commands=["app"])
+def handle_app(message):
+    keyboard = types.InlineKeyboardMarkup()
+    keyboard.add(
+        types.InlineKeyboardButton(
+            text="Відкрити екран асистента 🗺️",
+            web_app=types.WebAppInfo(url=MINIAPP_URL),
+        )
+    )
+    bot.send_message(
+        message.chat.id,
+        "Відкрий екран асистента:",
+        reply_markup=keyboard,
+    )
+
+@bot.message_handler(commands=["progress"])
+def handle_progress(message):
+    record = get_or_create_user(users_data, message)
+    name = record.get("first_name") or message.from_user.first_name or "мандрівнику"
+    completed = record.get("completed_quests", 0)
+    inventory = record.get("inventory", [])
+
+    if inventory:
+        items_str = "\n".join(f"- {item}" for item in inventory)
+    else:
+        items_str = "поки порожньо"
+
+    text = (
+        f"📊 Прогрес мандрівника {name}:\n"
+        f"🏆 Виконано квестів: {completed}\n"
+        f"🎒 Наплічник:\n{items_str}"
+    )
+    bot.send_message(message.chat.id, text)
+    
+@bot.message_handler(content_types=["web_app_data"])
+def handle_web_app_data(message):
+    raw_data = message.web_app_data.data
+    payload = json.loads(raw_data)
+    data_type = payload.get("type")
+
+    record = get_or_create_user(users_data, message)
+
+    if data_type == "quest":
+        task = payload.get("task", "")
+        record["current_quest"] = task
+        record["state"] = "waiting_for_report"
+        save_users_data(users_data)
+        reply = (
+            "🧭 Провідник зафіксував твій вибір із застосунку!\n\n"
+            f"Активне завдання:\n«{task}»\n\n"
+            "Вирушай у дорогу! Коли виконаєш — надішли звіт у чат."
+        )
+        bot.send_message(message.chat.id, reply)
+    elif data_type == "inventory":
+        items = payload.get("items", [])
+        record["inventory"] = list(items)
+        save_users_data(users_data)
+        if items:
+            formatted_items = "\n• ".join(str(item) for item in items)
+            reply = (
+                "🎒 *Твоє спорядження з наплічника:*\n"
+                f"• {formatted_items}"
+            )
+        else:
+            reply = "🎒 Наплічник порожній — спорядження не знайдено."
+        bot.send_message(message.chat.id, reply, parse_mode="Markdown")
+    else:
+        bot.send_message(message.chat.id, "Отримано дані невідомого формату з застосунку.")
+
+
 @bot.message_handler(commands=["quest"])
 def handle_quest(message):
+    record = get_or_create_user(users_data, message)
     task = random.choice(QUEST_TASKS)
-    bot.send_message(message.chat.id, task)
+    record["current_quest"] = task
+    record["state"] = "waiting_for_report"
+    save_users_data(users_data)
+    bot.send_message(
+        message.chat.id,
+        f"🧭 Нове завдання:\n«{task}»\n\nНадішли звіт у чат, коли виконаєш його!",
+    )
 
 
 @bot.message_handler(commands=["inventory"])
 def handle_inventory(message):
+    record = get_or_create_user(users_data, message)
     items = random.sample(INVENTORY_POOL, 3)
+    record["inventory"] = items
+    save_users_data(users_data)
     inventory = "\n".join(f"- {item}" for item in items)
     bot.send_message(message.chat.id, f"Твій інвентар:\n{inventory}")
 
@@ -159,12 +235,28 @@ def handle_dice(message):
 
 @bot.message_handler(func=lambda message: True)
 def handle_any_message(message):
+    record = get_or_create_user(users_data, message)
+
+    if record.get("state") == "waiting_for_report" and record.get("current_quest"):
+        completed_task = record["current_quest"]
+        record["completed_quests"] = record.get("completed_quests", 0) + 1
+        record["current_quest"] = None
+        record["state"] = "idle"
+        save_users_data(users_data)
+        bot.send_message(
+            message.chat.id,
+            f"✅ Звіт прийнято! Квест зараховано:\n«{completed_task}»\n"
+            f"Усього виконано квестів: {record['completed_quests']}",
+        )
+        return
+
     text = (message.text or "").lower()
     for word, reply in MOOD_REPLIES.items():
         if word in text:
             bot.send_message(message.chat.id, reply)
             return
-    reply = random.choice(DEFAULT_REPLIES)
+
+    reply = random.choice(GUIDE_REPLIES)
     bot.send_message(message.chat.id, reply)
 
 
