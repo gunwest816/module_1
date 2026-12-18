@@ -8,7 +8,7 @@ import telebot
 from config import BOT_TOKEN
 from telebot import types
 
-MINIAPP_URL = "https://gunwest816.github.io/MiniApp//index.html"
+MINIAPP_URL = "https://gunwest816.github.io/module_1/index.html"
 
 bot = telebot.TeleBot(BOT_TOKEN)
 
