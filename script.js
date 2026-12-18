@@ -1,14 +1,9 @@
 const tg = window.Telegram?.WebApp || null;
 if (tg) {
-
-tg.ready();
-tg.expand();
-
-tg.MainButton.setText("Надіслати завдання в чат 🚀");
-tg.MainButton.show();
-
-tg.sendData(JSON.stringify(dataToSend));
+    tg.ready();
+    tg.expand();
 }
+
 const QUEST_TASKS = [
     "Знайди стежку крізь туманний ліс і запали три старі ліхтарі на перехресті.",
     "Переправся через нічну річку, поки міст ще пам'ятає твоє ім'я.",
