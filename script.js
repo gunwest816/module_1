@@ -34,46 +34,28 @@ const inventoryButton = document.getElementById("inventory-button");
 const inventoryList = document.getElementById("inventory-list");
 const moodButton = document.getElementById("mood-button");
 const moodText = document.getElementById("mood-text");
-let currentTask = null;
 
-if (tg) {
-    tg.MainButton.onClick(() => {
-        if (currentTask) {
-            tg.sendData(JSON.stringify({ type: "quest", task: currentTask }));
-        }
-    });
-}
+let currentTask = null;
 let currentInventory = [];
 let sendMode = null;
 
-function handleMainButtonClick() {
-  if (sendMode === "inventory") {
-    const payload = {
-      type: "inventory",
-      items: currentInventory,
-    };
-    tg.sendData(JSON.stringify(payload));
-    return;
-  }
-}
-
-tg.MainButton.onClick(handleMainButtonClick);
-
-function onCheckInventoryClick() {
-  const items = pickRandomItems(INVENTORY_POOL, 3);
-  currentInventory = items;
-
-  renderInventory(currentInventory);
-
-  sendMode = "inventory";
-  tg.MainButton.setText("Надіслати спорядження в чат 🎒");
-  tg.MainButton.show();
+if (tg) {
+    tg.MainButton.onClick(() => {
+        if (sendMode === "inventory") {
+            tg.sendData(JSON.stringify({ type: "inventory", items: currentInventory }));
+            return;
+        }
+        if (sendMode === "quest" && currentTask) {
+            tg.sendData(JSON.stringify({ type: "quest", task: currentTask }));
+        }
+    });
 }
 
 questButton.addEventListener("click", () => {
     const index = Math.floor(Math.random() * QUEST_TASKS.length);
     currentTask = QUEST_TASKS[index];
     questText.textContent = currentTask;
+    sendMode = "quest";
     if (tg) {
         tg.MainButton.setText("Надіслати завдання в чат 🚀");
         tg.MainButton.show();
@@ -89,6 +71,7 @@ inventoryButton.addEventListener("click", () => {
         picked.push(pool.splice(index, 1)[0]);
     }
 
+    currentInventory = picked;
     inventoryList.innerHTML = "";
 
     picked.forEach((item) => {
@@ -96,6 +79,12 @@ inventoryButton.addEventListener("click", () => {
         li.textContent = item;
         inventoryList.appendChild(li);
     });
+
+    sendMode = "inventory";
+    if (tg) {
+        tg.MainButton.setText("Надіслати спорядження в чат 🎒");
+        tg.MainButton.show();
+    }
 });
 
 moodButton.addEventListener("click", () => {
