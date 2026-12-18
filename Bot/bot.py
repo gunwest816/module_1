@@ -29,6 +29,21 @@ def handle_web_app_data(message):
     raw_data = message.web_app_data.data
     payload = json.loads(raw_data)
 
+    payload = json.loads(message.web_app_data.data)
+
+    if payload.get("type") == "quest":
+        ...
+    elif payload.get("type") == "inventory":
+        items = payload.get("items", [])
+
+        if items:
+            formatted_items = "\n• ".join(str(item) for item in items)
+            text = (
+                "🎒 *Твоє спорядження з наплічника:*\n"
+                f"• {formatted_items}"
+            )
+        else:
+            text = "🎒 Наплічник порожній — спорядження не знайдено."
     if payload.get("type") == "quest":
         task = payload.get("task", "")
         reply = (
@@ -57,6 +72,7 @@ HELP_TEXT = (
     "Або просто напиши мені будь-яке повідомлення!"
 )
 
+    
 
 @bot.message_handler(commands=["help"])
 def handle_help(message):

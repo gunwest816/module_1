@@ -43,6 +43,32 @@ if (tg) {
         }
     });
 }
+let currentInventory = [];
+let sendMode = null;
+
+function handleMainButtonClick() {
+  if (sendMode === "inventory") {
+    const payload = {
+      type: "inventory",
+      items: currentInventory,
+    };
+    tg.sendData(JSON.stringify(payload));
+    return;
+  }
+}
+
+tg.MainButton.onClick(handleMainButtonClick);
+
+function onCheckInventoryClick() {
+  const items = pickRandomItems(INVENTORY_POOL, 3);
+  currentInventory = items;
+
+  renderInventory(currentInventory);
+
+  sendMode = "inventory";
+  tg.MainButton.setText("Надіслати спорядження в чат 🎒");
+  tg.MainButton.show();
+}
 
 questButton.addEventListener("click", () => {
     const index = Math.floor(Math.random() * QUEST_TASKS.length);
