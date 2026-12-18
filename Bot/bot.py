@@ -161,42 +161,30 @@ def handle_progress(message):
         f"🎒 Наплічник:\n{items_str}"
     )
     bot.send_message(message.chat.id, text)
-    
+
 @bot.message_handler(content_types=["web_app_data"])
 def handle_web_app_data(message):
-    raw_data = message.web_app_data.data
-    payload = json.loads(raw_data)
-    data_type = payload.get("type")
-
+    payload = json.loads(message.web_app_data.data)
     record = get_or_create_user(users_data, message)
 
-    if data_type == "quest":
+    if payload.get("type") == "quest":
         task = payload.get("task", "")
-        record["current_quest"] = task
-        record["state"] = "waiting_for_report"
-        save_users_data(users_data)
-        reply = (
-            "🧭 Провідник зафіксував твій вибір із застосунку!\n\n"
-            f"Активне завдання:\n«{task}»\n\n"
-            "Вирушай у дорогу! Коли виконаєш — надішли звіт у чат."
-        )
-        bot.send_message(message.chat.id, reply)
-    elif data_type == "inventory":
+        record["completed_quests"] += 1
+        record["current_quest"] = None
+        record["state"] = "idle"
+        text = f"📱 Вибір із застосунку отримано!\n«{task}» зараховано до виконаних завдань!"
+    elif payload.get("type") == "inventory":
         items = payload.get("items", [])
-        record["inventory"] = list(items)
-        save_users_data(users_data)
-        if items:
-            formatted_items = "\n• ".join(str(item) for item in items)
-            reply = (
-                "🎒 *Твоє спорядження з наплічника:*\n"
-                f"• {formatted_items}"
-            )
-        else:
-            reply = "🎒 Наплічник порожній — спорядження не знайдено."
-        bot.send_message(message.chat.id, reply, parse_mode="Markdown")
+        for item in items:
+            if item not in record["inventory"]:
+                record["inventory"].append(item)
+        items_list = "\n".join(f"- {i}" for i in record["inventory"])
+        text = f"🎒 Твій наплічник оновлено даними з екрана:\n{items_list}"
     else:
-        bot.send_message(message.chat.id, "Отримано дані невідомого формату з застосунку.")
+        text = "Отримано невідомий тип даних із застосунку."
 
+    save_users_data(users_data)
+    bot.send_message(message.chat.id, text)
 
 @bot.message_handler(commands=["quest"])
 def handle_quest(message):
