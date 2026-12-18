@@ -1,10 +1,45 @@
-import random
+from email.mime import message
+import json
+
+import random   
 
 import telebot
 
 from config import BOT_TOKEN
+from telebot import types
+
+MINIAPP_URL = "https://gunwest816.github.io/MiniApp//index.html"
 
 bot = telebot.TeleBot(BOT_TOKEN)
+
+@bot.message_handler(commands=["app"])
+def handle_app(message):
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True, one_time_keyboard=True)
+    web_app = types.WebAppInfo(url=MINIAPP_URL)
+    button = types.KeyboardButton(text="Відкрити екран асистента 🗺️", web_app=web_app)
+    markup.add(button)
+    bot.send_message(
+        message.chat.id,
+        "Тисни кнопку нижче, щоб відкрити свій персональний екран провідника:",
+        reply_markup=markup
+    )
+    
+@bot.message_handler(content_types=["web_app_data"])
+def handle_web_app_data(message):
+    raw_data = message.web_app_data.data
+    payload = json.loads(raw_data)
+
+    if payload.get("type") == "quest":
+        task = payload.get("task", "")
+        reply = (
+            f"🧭 Провідник зафіксував твій вибір із застосунку!\n\n"
+            f"Активне завдання:\n«{task}»\n\n"
+            f"Вирушай у дорогу! Бажаю успіху."
+        )
+    else:
+        reply = "Отримано дані невідомого формату з застосунку."
+
+    bot.send_message(message.chat.id, reply)
 GUIDE_REPLIES = [
     "Привіт! Я тут, щоб допомогти тобі в подорожі. Якщо ти втратився, просто напиши 'покажи шлях' і я покажу тобі, куди йти.",
     "Якщо ти запізнюєшся, напиши 'я запізнююся' і я допоможу тобі встигнути на поїзд.",
@@ -14,6 +49,7 @@ HELP_TEXT = (
     "📜 Що вміє твій провідник:\n"
     "/start - познайомитися з провідником\n"
     "/help - показати цю довідку\n"
+    "/app - відкрити екран асистента 🗺️\n"
     "/quest - отримати завдання на подорож\n"
     "/inventory - переглянути наплічник\n"
     "/riddle - розгадати загадку провідника\n"
@@ -25,6 +61,22 @@ HELP_TEXT = (
 @bot.message_handler(commands=["help"])
 def handle_help(message):
     bot.send_message(message.chat.id, HELP_TEXT)
+
+
+@bot.message_handler(commands=["app"])
+def handle_app(message):
+    keyboard = types.InlineKeyboardMarkup()
+    keyboard.add(
+        types.InlineKeyboardButton(
+            text="Відкрити екран асистента 🗺️",
+            web_app=types.WebAppInfo(url=MINIAPP_URL),
+        )
+    )
+    bot.send_message(
+        message.chat.id,
+        "Відкрий екран асистента:",
+        reply_markup=keyboard,
+    )
 
 
 DEFAULT_REPLIES = [

@@ -1,3 +1,14 @@
+const tg = window.Telegram?.WebApp || null;
+if (tg) {
+
+tg.ready();
+tg.expand();
+
+tg.MainButton.setText("Надіслати завдання в чат 🚀");
+tg.MainButton.show();
+
+tg.sendData(JSON.stringify(dataToSend));
+}
 const QUEST_TASKS = [
     "Знайди стежку крізь туманний ліс і запали три старі ліхтарі на перехресті.",
     "Переправся через нічну річку, поки міст ще пам'ятає твоє ім'я.",
@@ -28,10 +39,24 @@ const inventoryButton = document.getElementById("inventory-button");
 const inventoryList = document.getElementById("inventory-list");
 const moodButton = document.getElementById("mood-button");
 const moodText = document.getElementById("mood-text");
+let currentTask = null;
+
+if (tg) {
+    tg.MainButton.onClick(() => {
+        if (currentTask) {
+            tg.sendData(JSON.stringify({ type: "quest", task: currentTask }));
+        }
+    });
+}
 
 questButton.addEventListener("click", () => {
     const index = Math.floor(Math.random() * QUEST_TASKS.length);
-    questText.textContent = QUEST_TASKS[index];
+    currentTask = QUEST_TASKS[index];
+    questText.textContent = currentTask;
+    if (tg) {
+        tg.MainButton.setText("Надіслати завдання в чат 🚀");
+        tg.MainButton.show();
+    }
 });
 
 inventoryButton.addEventListener("click", () => {
