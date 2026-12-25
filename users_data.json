@@ -4,6 +4,12 @@
     "state": "idle",
     "completed_quests": 2,
     "current_quest": null,
-    "inventory": []
+    "inventory": [
+      "амулет тиші",
+      "ліхтар провідника",
+      "карта без краю"
+    ],
+    "solved_riddles": 3,
+    "current_riddle": null
   }
 }

@@ -1,17 +1,28 @@
-from email.mime import message
+
 import json
 import os
 import random
-
+from dotenv import load_dotenv
 import telebot
 from telebot import types
 
-from config import BOT_TOKEN
+load_dotenv()
 
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+if not BOT_TOKEN:
+    raise RuntimeError(
+        "❌ Не знайдено BOT_TOKEN! Перевір, що файл .env існує в папці проєкту "
+        "і містить рядок виду: BOT_TOKEN=твій_токен"
+    )
 try:
     from storage import load_users_data, save_users_data
 except ImportError:
-    USERS_DATA_FILE = "users_data.json"
+    USERS_DATA_FILE = os.getenv("USERS_DATA_FILE")
+    if not USERS_DATA_FILE:
+        raise RuntimeError(
+            "❌ Не знайдено USERS_DATA_FILE! Перевір, що файл .env існує в папці проєкту "
+            "і містить рядок виду: USERS_DATA_FILE=users_data.json"
+        )   
 
     def load_users_data():
         if not os.path.exists(USERS_DATA_FILE):
@@ -23,8 +34,16 @@ except ImportError:
         with open(USERS_DATA_FILE, "w", encoding="utf-8") as file:
             json.dump(data, file, ensure_ascii=False, indent=2)
 
+MINIAPP_URL = os.getenv("MINIAPP_URL")
+if not MINIAPP_URL:
+    raise RuntimeError(
+        "❌ Не знайдено MINIAPP_URL! Перевір, що файл .env існує в папці проєкту "
+        "і містить рядок виду: MINIAPP_URL=https://example.com/miniapp"
+    )
 
-MINIAPP_URL = "https://gunwest816.github.io/MiniApp/index.html"
+TREASURE_CODE = os.getenv("TREASURE_CODE", "")
+TREASURE_ITEM = "Старовинний кубок королів"
+
 
 bot = telebot.TeleBot(BOT_TOKEN)
 users_data = load_users_data()
@@ -39,7 +58,12 @@ def get_or_create_user(users_data, message):
             "completed_quests": 0,
             "current_quest": None,
             "inventory": [],
+            "solved_riddles": 0,
+            "current_riddle": None,
         }
+    else:
+        users_data[user_id].setdefault("solved_riddles", 0)
+        users_data[user_id].setdefault("current_riddle", None)
     return users_data[user_id]
 
 
@@ -58,6 +82,7 @@ HELP_TEXT = (
     "/inventory - переглянути наплічник\n"
     "/progress - переглянути свій прогрес\n"
     "/riddle - розгадати загадку провідника\n"
+    "/treasure - відкрити Стародавню Скарбницю\n"
     "/dice - кинути кубик долі\n\n"
     "Або просто напиши мені будь-яке повідомлення!"
 )
@@ -92,12 +117,35 @@ INVENTORY_POOL = [
 ]
 
 RIDDLES = [
-    "Я не маю ніг, але завжди в дорозі, веду мандрівників крізь ліси й гори, але сам залишаюся на місці. Що я? (Шлях / Стежка)",
-    "У мене є міста, але немає будинків; є гори, але немає дерев; є вода, але немає риби. Що я? (Карта)",
-    "Мене беруть у кожну мандрівку: чим більше в мене покладеш, тим важчим я стаю, але без мене в дорозі ніяк. Що я? (Рюкзак)",
-    "Я завжди показую на північ, навіть якщо ти заблукав у найтемнішому лісі. Що я? (Компас)",
-]
+{
+"question": "Не має ніг, а йде; не має рота, а каже, коли час рушати в дорогу. Що це?",
+"answer": "годинник",
+},
 
+{
+"question": "Чим глибше в землю заходиш, тим вище я росту. Хто я?",
+"answer": "яма",
+},
+
+{
+"question": "Що можна побачити із заплющеними очима?",
+"answer": "сон",
+},
+
+]
+@bot.message_handler(commands=["riddle"])
+def handle_riddle(message):
+    record = get_or_create_user(users_data, message)
+    riddle = random.choice(RIDDLES)
+
+    record["current_riddle"] = riddle
+    record["state"] = "waiting_for_riddle_answer"
+    save_users_data(users_data)
+
+    bot.send_message(
+        message.chat.id,
+        f"🧩 Загадка провідника:\n{riddle['question']}",
+    )
 
 @bot.message_handler(commands=["start"])
 def handle_start(message):
@@ -202,9 +250,11 @@ def handle_quest(message):
 @bot.message_handler(commands=["inventory"])
 def handle_inventory(message):
     record = get_or_create_user(users_data, message)
-    items = random.sample(INVENTORY_POOL, 3)
-    record["inventory"] = items
-    save_users_data(users_data)
+    items = record.get("inventory", [])
+    if not items:
+        items = random.sample(INVENTORY_POOL, 3)
+        record["inventory"] = items
+        save_users_data(users_data)
     inventory = "\n".join(f"- {item}" for item in items)
     bot.send_message(message.chat.id, f"Твій інвентар:\n{inventory}")
 
@@ -221,9 +271,40 @@ def handle_dice(message):
     bot.send_message(message.chat.id, f"🎲 Кубик долі показав: {roll}! Твоя удача зростає.")
 
 
+@bot.message_handler(commands=["treasure"])
+def handle_treasure(message):
+    if not TREASURE_CODE.strip():
+        bot.send_message(message.chat.id, "Скарбниця поки недоступна.")
+        return
+
+    record = get_or_create_user(users_data, message)
+    record["state"] = "waiting_for_treasure_code"
+    save_users_data(users_data)
+    bot.send_message(
+        message.chat.id,
+        "🏛 Ти стоїш перед зачиненими воротами Стародавньої Скарбниці. Назви таємне слово-пароль!",
+    )
+
+
 @bot.message_handler(func=lambda message: True)
 def handle_any_message(message):
     record = get_or_create_user(users_data, message)
+
+    if record.get("state") == "waiting_for_treasure_code":
+        user_code = (message.text or "").strip().lower()
+        if user_code and user_code == TREASURE_CODE.strip().lower():
+            inventory = record.setdefault("inventory", [])
+            if TREASURE_ITEM not in inventory:
+                inventory.append(TREASURE_ITEM)
+            record["state"] = "idle"
+            save_users_data(users_data)
+            bot.send_message(message.chat.id, f"🎉 Вітаю! Ти здобув скарб — {TREASURE_ITEM}!")
+        else:
+            bot.send_message(
+                message.chat.id,
+                "Замок навіть не ворухнувся. Пароль невірний, спробуй ще раз!",
+            )
+        return
 
     if record.get("state") == "waiting_for_report" and record.get("current_quest"):
         completed_task = record["current_quest"]
@@ -237,7 +318,35 @@ def handle_any_message(message):
             f"Усього виконано квестів: {record['completed_quests']}",
         )
         return
+    current_riddle = record.get("current_riddle")
+    if record.get("state") == "waiting_for_riddle_answer" and current_riddle:
+        user_answer = (message.text or "").strip().lower()
 
+        if isinstance(current_riddle, dict):
+            if "answers" in current_riddle and isinstance(current_riddle["answers"], list):
+                valid_answers = [str(ans).strip().lower() for ans in current_riddle["answers"]]
+            else:
+                single_ans = str(current_riddle.get("answer", "")).strip().lower()
+                valid_answers = [single_ans] if single_ans else []
+        else:
+            valid_answers = []
+
+        if user_answer in valid_answers:
+            record["solved_riddles"] = record.get("solved_riddles", 0) + 1
+            record["current_riddle"] = None
+            record["state"] = "idle"
+            save_users_data(users_data)
+            bot.send_message(
+                message.chat.id,
+                "🎉 Правильно! Загадку розгадано!\n"
+                f"Усього розгаданих загадок: {record['solved_riddles']}",
+            )
+        else:
+            bot.send_message(
+                message.chat.id,
+                "Не зовсім так! Спробуй ще раз або подумай уважніше!",
+            )
+        return
     text = (message.text or "").lower()
     for word, reply in MOOD_REPLIES.items():
         if word in text:

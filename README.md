@@ -13,4 +13,9 @@
 1. Встанови Pycharm / cursor / vs code / sublime text 
 2. Відкрий термінал у папці проєкту 
 3. Виконай: `python lesson8.py` 
+
+## Швидкий запуск
+1. Встанови залежності: `pip install -r requirements.txt`
+2. Скопіюй `.env.example` у `.env` та впиши свій `BOT_TOKEN`
+3. Запусти бота: `python bot.py`
  ## Автор : Лозінський Святослав
